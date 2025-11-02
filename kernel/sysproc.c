@@ -5,6 +5,7 @@
 #include "memlayout.h"
 #include "spinlock.h"
 #include "proc.h"
+#include "sysinfo.h"
 
 uint64
 sys_exit(void)
@@ -90,4 +91,47 @@ sys_uptime(void)
   xticks = ticks;
   release(&tickslock);
   return xticks;
+}
+
+uint64
+sys_hello(void)
+{
+  printf("Hello, world!\n");
+  return 0;
+}
+
+uint64
+sys_trace(void)
+{
+  int mask;
+  struct proc* p = myproc();
+  
+  argint(0, &mask);
+  p->mask = mask;
+
+  return 0;
+}
+
+uint64
+sys_sysinfo(void) {
+  uint64 user_addr;
+  struct sysinfo info;
+
+  // if (argaddr(0, &user_addr) < 0) {
+  //   return -1;
+  // }
+
+  argaddr(0, &user_addr);
+
+  // Fill data
+  info.freemem = count_free_pages() * PGSIZE;
+  info.nproc = count_used_proc();
+  info.nopenfiles = count_open_files();
+
+  // Copy data to user space
+  if (copyout(myproc()->pagetable, user_addr, (char*)&info, sizeof(info)) < 0) {
+    return -1;
+  }
+
+  return 0;
 }
